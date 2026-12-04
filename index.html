@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Konstitutsiya Jangchisi</title>
+<style>
+:root{--pri:#ffb300;--ok:#27ae60;--bad:#e74c3c;--card:#14262d}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0a1519;color:#fff;font-family:system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none}
+#game{position:absolute;inset:0;display:flex;flex-direction:column}
+#hud{display:flex;align-items:center;gap:10px;padding:8px 12px;background:linear-gradient(#000c,#0008);font-weight:700}
+#dots{flex:1;display:flex;gap:3px}
+#dots i{flex:1;height:8px;border-radius:4px;background:#2a3d45;transition:.3s}
+#dots i.d{background:var(--ok)}#dots i.c{background:var(--pri);box-shadow:0 0 8px var(--pri)}
+#tw{height:8px;background:#1b2a30}#tb{height:100%;width:0;background:var(--ok);transition:background .3s}
+canvas#cv{width:100%;height:auto;max-height:46vh;object-fit:contain;display:block;background:#123}
+#panel{flex:1;overflow:auto;padding:12px 14px;max-width:920px;width:100%;margin:0 auto}
+#q{font-size:clamp(15px,2.6vw,22px);font-weight:700;margin-bottom:10px;line-height:1.35}
+.opt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin:6px 0;padding:11px 12px;border:2px solid #2d5160;background:var(--card);color:#fff;border-radius:10px;font-size:clamp(13px,2.1vw,17px);cursor:pointer;transition:.15s}
+.opt:hover:not([disabled]){border-color:var(--pri);transform:translateX(4px)}
+.opt b{min-width:28px;height:28px;border-radius:50%;background:var(--pri);color:#000;display:grid;place-items:center;flex:none}
+.opt.ok{background:var(--ok);border-color:#2ecc71}.opt.no{background:var(--bad);border-color:#ff7b6b}
+#msg{text-align:center;font-size:clamp(18px,3vw,26px);font-weight:800;padding:18px 0;color:var(--pri)}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center;background:radial-gradient(circle at 50% 30%,#1d4152ee,#050e12f2);z-index:5;overflow:auto}
+.screen.on{display:flex}
+.wrap{margin:auto;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:900px}
+h1{font-size:clamp(26px,5.5vw,52px);letter-spacing:2px;color:var(--pri);text-shadow:0 0 20px #ff8f00,0 4px 0 #7a4b00}
+.sub{opacity:.85;max-width:560px;font-size:14px}
+.lab{font-weight:800;letter-spacing:1px;color:var(--pri);margin-top:4px}
+.cards{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.card{background:#10222acc;border:2px solid #2d5160;border-radius:12px;padding:4px 4px 6px;cursor:pointer;font-size:12px;font-weight:700;transition:.15s}
+.card:hover{transform:translateY(-3px);border-color:#6fb}
+.card.sel{border-color:var(--pri);background:#3a2a05cc;box-shadow:0 0 14px #ffb30088}
+.card canvas{display:block;margin:0 auto}
+.btns{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:6px}
+.btn{min-width:240px;padding:14px 26px;font-size:20px;font-weight:800;border:0;border-radius:12px;background:linear-gradient(#ffc933,#ff9800);color:#2b1a00;cursor:pointer;box-shadow:0 6px 0 #a35f00;transition:.1s}
+.btn.sm{min-width:190px;padding:10px 20px;font-size:17px;border-radius:10px;box-shadow:0 5px 0 #a35f00}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #a35f00}
+.btn.alt{background:linear-gradient(#3b6a80,#244555);color:#fff;box-shadow:0 5px 0 #14303d}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tg{padding:12px 22px;border-radius:10px;border:2px solid #3b6a80;background:#14262d;color:#fff;font-size:18px;cursor:pointer}
+.tg.on{background:var(--pri);color:#000;border-color:var(--pri);font-weight:800}
+#mute{background:#14262d;border:2px solid #3b6a80;color:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:18px}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.trophy{font-size:90px;animation:bn 1s infinite alternate}
+@keyframes bn{to{transform:translateY(-18px) scale(1.1) rotate(6deg)}}
+#win h1{animation:pl 1s infinite alternate}@keyframes pl{to{transform:scale(1.08)}}
+</style></head><body>
+<div id="game">
+ <div id="hud"><span id="lvl"></span><div id="dots"></div><span id="tn"></span><button id="mute">♪</button></div>
+ <div id="tw"><div id="tb"></div></div>
+ <canvas id="cv" width="960" height="420"></canvas>
+ <div id="panel"><div id="msg"></div><div id="q"></div><div id="opts"></div></div>
+</div>
+
+<div class="screen on" id="menu"><div class="wrap">
+ <h1 data-i="title"></h1><p class="sub" data-i="sub"></p>
+ <div class="lab" data-i="pickAv"></div><div class="cards" id="avs"></div>
+ <div class="lab" data-i="pickWp"></div><div class="cards" id="wps"></div>
+ <div class="btns">
+  <button class="btn sm" id="bStart" data-i="start"></button>
+  <button class="btn sm alt" id="bSet" data-i="settings"></button>
+  <p class="sub" id="left"></p>
+ </div>
+</div></div>
+<div class="screen" id="set">
+ <h1 data-i="settings"></h1>
+ <p data-i="lang"></p>
+ <div class="row"><button class="tg" id="lUz">O‘zbekcha</button><button class="tg" id="lRu">Русский</button></div>
+ <p data-i="sound"></p>
+ <div class="row"><button class="tg" id="sOn" data-i="son"></button><button class="tg" id="sOff" data-i="soff"></button></div>
+ <button class="btn sm alt" id="bBack" data-i="back"></button>
+</div>
+<div class="screen" id="lose">
+ <h1 data-i="lose"></h1><p class="sub" data-i="loseSub"></p>
+ <button class="btn sm" id="bRetry" data-i="retry"></button>
+</div>
+<div class="screen" id="win">
+ <canvas id="fx"></canvas>
+ <div class="trophy">🏆</div><h1 data-i="win"></h1><p class="sub" data-i="winSub"></p>
+ <button class="btn sm" id="bWin" data-i="ok2"></button>
+</div>
+<div class="screen" id="closed">
+ <div class="trophy">🔒</div><h1 data-i="closed"></h1><p class="sub" data-i="closedSub"></p>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+/* ===== Tarjima ===== */
+const T={uz:{title:"KONSTITUTSIYA JANGCHISI",sub:"Savolga o‘z vaqtida to‘g‘ri javob bering — jangchingiz zombini yengadi. Xato qilsangiz, zombi sizni yeb qo‘yadi!",pickAv:"AVATARNI TANLANG",pickWp:"QUROLNI TANLANG",start:"O‘yinni boshlash",settings:"Sozlamalar",lang:"Til",sound:"Ovoz",son:"Ovoz yoqilgan",soff:"Ovozsiz rejim",back:"Orqaga",lvl:"Bosqich",left:"Qolgan urinish",lose:"MAG‘LUBIYAT!",loseSub:"Zombi sizni yeb qo‘ydi. Siz 1-bosqichga qaytasiz.",retry:"Qayta boshlash",win:"G‘ALABA!",winSub:"Siz barcha 20 bosqichdan o‘tdingiz — haqiqiy Konstitutsiya bilimdoni!",ok2:"Davom etish",closed:"O‘YIN YOPILDI",closedSub:"Bu qurilmada o‘yin faqat 2 marta o‘ynaladi. Ishtirokingiz uchun rahmat!",walk:"Zombi yaqinlashmoqda...",good:"TO‘G‘RI! Hujum!",badm:"NOTO‘G‘RI!",tout:"VAQT TUGADI!",eat:"AM!",ko:"KO!",av:["Jasur","Sardor","Bobur","Malika","Zilola","Nodira"],wp:["Pistolet","AK-47","Ov miltig‘i","Minigan","Raketa uchirgich","Granata","Bombali qilich","Lazer to‘pponcha","Olovpurkagich","Shuriken"]},
+ru:{title:"БОЕЦ КОНСТИТУЦИИ",sub:"Отвечайте правильно и вовремя — ваш боец победит зомби. Ошибётесь — зомби вас съест!",pickAv:"ВЫБЕРИТЕ АВАТАР",pickWp:"ВЫБЕРИТЕ ОРУЖИЕ",start:"Начать игру",settings:"Настройки",lang:"Язык",sound:"Звук",son:"Звук включён",soff:"Без звука",back:"Назад",lvl:"Уровень",left:"Осталось попыток",lose:"ПОРАЖЕНИЕ!",loseSub:"Зомби вас съел. Вы возвращаетесь на 1-й уровень.",retry:"Начать заново",win:"ПОБЕДА!",winSub:"Вы прошли все 20 уровней — настоящий знаток Конституции!",ok2:"Продолжить",closed:"ИГРА ЗАКРЫТА",closedSub:"На этом устройстве можно сыграть только 2 раза. Спасибо за участие!",walk:"Зомби приближается...",good:"ВЕРНО! Атака!",badm:"НЕВЕРНО!",tout:"ВРЕМЯ ВЫШЛО!",eat:"ЧАВК!",ko:"КО!",av:["Жасур","Сардор","Бобур","Малика","Зилола","Нодира"],wp:["Пистолет","АК-47","Дробовик","Миниган","Ракетомёт","Граната","Меч-бомба","Лазерный пистолет","Огнемёт","Сюрикены"]}};
+/* ===== Savollar: [uz savol,[uz variantlar],to'g'ri indeks,ru savol,[ru variantlar]] ===== */
+const P1=[
+["O‘zbekiston Respublikasi Konstitutsiyasining yangi tahriri qachon referendum orqali qabul qilingan?",["2023-yil 30-aprel","2023-yil 1-may"],0,"Когда новая редакция Конституции РУз была принята на референдуме?",["30 апреля 2023 года","1 мая 2023 года"]],
+["O‘zbekiston Respublikasida davlat hokimiyatining birdan-bir manbai kim?",["Prezident","Xalq"],1,"Кто является единственным источником государственной власти в РУз?",["Президент","Народ"]],
+["O‘zbekiston Respublikasi qanday davlat hisoblanadi?",["Suveren, demokratik, huquqiy, ijtimoiy va dunyoviy davlat","Federativ va monarxik davlat"],0,"Каким государством является РУз?",["Суверенное, демократическое, правовое, социальное и светское","Федеративное и монархическое"]],
+["O‘zbekiston Respublikasida qonun chiqaruvchi hokimiyatni qaysi organ amalga oshiradi?",["Vazirlar Mahkamasi","Oliy Majlis"],1,"Какой орган осуществляет законодательную власть в РУз?",["Кабинет Министров","Олий Мажлис"]],
+["O‘zbekistonda davlat hokimiyati nechta tarmoqqa bo‘linadi?",["Uchta","Ikkita"],0,"На сколько ветвей делится государственная власть в Узбекистане?",["На три","На две"]],
+["O‘zbekiston Respublikasining davlat tili qaysi til?",["Rus tili","O‘zbek tili"],1,"Какой язык является государственным в РУз?",["Русский","Узбекский"]],
+["O‘zbekiston Respublikasida barcha fuqarolar qonun oldida qanday hisoblanadi?",["Teng","Turli huquqlarga ega"],0,"Какими являются все граждане РУз перед законом?",["Равными","Обладающими разными правами"]],
+["Har kim qanday huquqqa ega?",["Faqat mehnat qilish huquqiga","Yashash huquqiga"],1,"Каким правом обладает каждый?",["Только правом на труд","Правом на жизнь"]],
+["O‘zbekiston Respublikasida o‘lim jazosi qanday?",["Taqiqlangan","Ayrim holatlarda qo‘llaniladi"],0,"Как в РУз обстоит дело со смертной казнью?",["Запрещена","Применяется в отдельных случаях"]],
+["Shaxs sud qarorisiz qancha muddatdan ortiq ushlab turilishi mumkin emas?",["24 soat","48 soat"],1,"Не более какого срока лицо может быть задержано без решения суда?",["24 часа","48 часов"]],
+["O‘zbekiston Respublikasida ta’lim olish huquqi kimlarga kafolatlanadi?",["Faqat voyaga yetganlarga","Har kimga"],1,"Кому в РУз гарантируется право на образование?",["Только совершеннолетним","Каждому"]],
+["O‘zbekiston Respublikasi Prezidenti necha yil muddatga saylanadi?",["7 yil","5 yil"],0,"На какой срок избирается Президент РУз?",["7 лет","5 лет"]],
+["O‘zbekiston Respublikasida oliy davlat vakillik organi qaysi?",["Vazirlar Mahkamasi","Oliy Majlis"],1,"Какой орган является высшим представительным органом РУз?",["Кабинет Министров","Олий Мажлис"]],
+["O‘zbekiston Respublikasida fuqarolar davlat va jamiyat ishlarini boshqarishda qanday ishtirok etishi mumkin?",["Bevosita va o‘z vakillari orqali","Faqat davlat organlari orqali"],0,"Как граждане могут участвовать в управлении делами государства и общества?",["Непосредственно и через представителей","Только через государственные органы"]],
+["O‘zbekiston Respublikasida xususiy mulk qanday himoya qilinadi?",["Faqat davlat mulki bilan teng bo‘lmagan tarzda","Boshqa mulk shakllari kabi daxlsiz va davlat himoyasida"],1,"Как защищается частная собственность в РУз?",["Только не наравне с государственной","Неприкосновенна, как и другие формы, под защитой государства"]]];
+const P2=[
+["Yangi tahrirdagi Konstitutsiyani 1992-yilgi Konstitutsiyadan qabul qilish usuli jihatidan farqlovchi asosiy xususiyat qaysi?",["Parlament deputatlari tomonidan umumxalq muhokamasidan so‘ng qabul qilingan.","Umumxalq referendumida fuqarolarning bevosita ovoz berishi orqali qabul qilingan.","Oliy Majlis palatalarining qo‘shma majlisida ko‘pchilik ovoz bilan qabul qilingan."],1,"Что главным образом отличает способ принятия новой Конституции от Конституции 1992 года?",["Принята депутатами парламента после всенародного обсуждения.","Принята путём прямого голосования граждан на всенародном референдуме.","Принята большинством голосов на совместном заседании палат Олий Мажлиса."]],
+["Yangi tahrirdagi Konstitutsiyada moddalar va normalar sonining o‘zgarishi qaysi javobda to‘g‘ri ko‘rsatilgan?",["Moddalar 128 tadan 155 taga, normalar 275 tadan 434 taga oshgan.","Moddalar 128 tadan 150 taga, normalar 275 tadan 434 taga oshgan.","Moddalar 128 tadan 155 taga, normalar 275 tadan 424 taga oshgan."],0,"Как изменилось число статей и норм в новой редакции Конституции?",["Статей с 128 до 155, норм с 275 до 434.","Статей с 128 до 150, норм с 275 до 434.","Статей с 128 до 155, норм с 275 до 424."]],
+["Konstitutsiya loyihasini tayyorlash jarayonida fuqarolardan kelib tushgan takliflar haqida qaysi ma’lumot to‘g‘ri?",["200 mingdan ortiq taklif kelib tushgan, ularning har beshtasidan biri qabul qilingan.","220 mingdan ortiq taklif kelib tushgan, ularning har uchtasidan biri qabul qilingan.","220 mingdan ortiq taklif kelib tushgan, ularning har to‘rttasidan biri Konstitutsiya matnidan joy olgan."],2,"Что верно о предложениях граждан при подготовке проекта Конституции?",["Поступило более 200 тысяч предложений, принято каждое пятое.","Поступило более 220 тысяч предложений, принято каждое третье.","Поступило более 220 тысяч предложений, каждое четвёртое вошло в текст Конституции."]],
+["Yangi tahrirdagi Konstitutsiyaning tuzilishi qaysi javobda to‘g‘ri berilgan?",["6 bo‘lim, 27 bob va 155 modda.","6 bo‘lim, 26 bob va 155 modda.","7 bo‘lim, 27 bob va 155 modda."],0,"Какова структура новой редакции Конституции?",["6 разделов, 27 глав и 155 статей.","6 разделов, 26 глав и 155 статей.","7 разделов, 27 глав и 155 статей."]],
+["Konstitutsiyaning 154-moddasida qayta ko‘rib chiqilishi mumkin emasligi belgilangan normalar qaysi javobda to‘g‘ri ko‘rsatilgan?",["1-modda va 153-modda.","1-modda va 154-modda.","2-modda va 154-modda."],1,"Какие нормы согласно статье 154 Конституции не подлежат пересмотру?",["Статья 1 и статья 153.","Статья 1 и статья 154.","Статья 2 и статья 154."]],
+["Konstitutsiyaning 15-moddasida belgilangan to‘g‘ridan-to‘g‘ri amal qilish prinsipi nimani anglatadi?",["Konstitutsiya normalari faqat tegishli qonunlar qabul qilingandan keyin qo‘llaniladi.","Konstitutsiya normalari faqat davlat organlari tomonidan bevosita qo‘llaniladi.","Konstitutsiya normalari qo‘shimcha qonuniy tartibga solishni kutmasdan bevosita qo‘llanilishi mumkin."],2,"Что означает принцип прямого действия, закреплённый в статье 15 Конституции?",["Нормы применяются только после принятия соответствующих законов.","Нормы непосредственно применяются только государственными органами.","Нормы могут применяться непосредственно, не дожидаясь дополнительного законодательного регулирования."]],
+["Yangi tahrirdagi Konstitutsiyada mustahkamlangan ushlab turilgan shaxs huquqlariga oid kafolat qaysi javobda to‘g‘ri ifodalangan?",["Shaxsga ushlab turish sabablari va huquqlari ushlangan paytdan boshlab tushunarli tilda bildirilishi shart.","Shaxsga ushlab turish sabablari va huquqlari dastlabki so‘roq yakunida tushuntirilishi shart.","Shaxsga ushlab turish sabablari sud majlisi boshlanishidan oldin tushuntirilishi shart."],0,"Какая гарантия прав задержанного закреплена в новой Конституции?",["Причины задержания и права должны быть разъяснены на понятном языке с момента задержания.","Причины и права разъясняются по окончании первичного допроса.","Причины разъясняются перед началом судебного заседания."]],
+["Yangi tahrirdagi Konstitutsiyada o‘lim jazosiga nisbatan qanday yondashuv belgilangan?",["O‘lim jazosi faqat alohida og‘ir jinoyatlar uchun qo‘llanilishi mumkin.","O‘lim jazosi qonun bilan taqiqlangan, biroq konstitutsiyaviy kafolat sifatida mustahkamlanmagan.","O‘lim jazosi konstitutsiyaviy darajada taqiqlangan."],2,"Какой подход к смертной казни установлен в новой Конституции?",["Применяется только за особо тяжкие преступления.","Запрещена законом, но не закреплена как конституционная гарантия.","Запрещена на конституционном уровне."]],
+["Yangi tahrirdagi Konstitutsiyada internetdan foydalanish huquqi qanday mustahkamlangan?",["Faqat O‘zbekiston fuqarolarining davlat axborot tizimlaridan foydalanish huquqi sifatida.","Har kimning internet jahon axborot tarmog‘iga kirish va undan erkin foydalanish huquqi sifatida.","Faqat axborot olish maqsadida internetdan foydalanish huquqi sifatida."],1,"Как в новой Конституции закреплено право на использование интернета?",["Только как право граждан пользоваться государственными информационными системами.","Как право каждого на доступ во всемирную сеть Интернет и свободное пользование ею.","Только как право пользоваться интернетом для получения информации."]],
+["Yangi tahrirdagi Konstitutsiyada o‘qituvchilarning maqomiga oid davlat majburiyati qaysi javobda to‘liqroq ifodalangan?",["O‘qituvchilarning sha’ni va qadr-qimmatini himoya qilish hamda ijtimoiy va moddiy farovonligi haqida g‘amxo‘rlik qilish.","O‘qituvchilarning faqat kasbiy faoliyati va mehnat sharoitlarini nazorat qilish.","O‘qituvchilarning faqat moddiy ta’minoti va malakasini oshirishni tashkil etish."],0,"Какое обязательство государства в отношении статуса учителей выражено полнее?",["Защита чести и достоинства учителей, забота об их социальном и материальном благополучии.","Контроль только их профессиональной деятельности и условий труда.","Организация только их материального обеспечения и повышения квалификации."]]];
+const P3=[
+["Konstitutsiyaning 15-moddasiga muvofiq, O‘zbekiston Respublikasi xalqaro shartnomalarining huquqiy maqomi qanday belgilangan?",["Xalqaro shartnomalar faqat qonunlardan ustun turadi, Konstitutsiyaga nisbatan esa teng yuridik kuchga ega.","Xalqaro shartnomalar milliy qonunchilikning tarkibiy qismi hisoblanmaydi, biroq sudlar tomonidan qo‘llanilishi mumkin.","Agar xalqaro shartnomada qonunda nazarda tutilganidan boshqacha qoida belgilangan bo‘lsa, xalqaro shartnoma qoidalari qo‘llaniladi.","Xalqaro shartnomalar faqat Oliy Majlis tomonidan alohida tasdiqlanganidan keyin Konstitutsiyadan ustun hisoblanadi."],2],
+["Konstitutsiyaning 20-moddasiga ko‘ra, inson bilan davlat organlari o‘rtasidagi munosabatlarda yuzaga keladigan qonunchilikdagi ziddiyat va noaniqliklar qanday talqin qilinishi kerak?",["Davlat organining vakolatlari doirasida, uning manfaatlariga muvofiq.","Inson foydasiga, inson va davlat organlari o‘rtasidagi munosabatlarda yuzaga kelgan noaniqliklar inson foydasiga talqin etiladi.","Qonun chiqaruvchi organning rasmiy sharhiga muvofiq.","Sudning ixtiyoriga ko‘ra, ishning ijtimoiy xavflilik darajasidan kelib chiqib."],1],
+["Konstitutsiyaning 27-moddasiga muvofiq, shaxsni sud qarorisiz qirq sakkiz soatdan ortiq ushlab turishga yo‘l qo‘yilmasligi haqidagi qoida qaysi huquqiy kafolat bilan bog‘liq?",["Shaxsiy hayot daxlsizligi va yozishmalar sirini ta’minlash bilan.","Shaxsning erkinlik va shaxsiy daxlsizlik huquqini ta’minlash bilan.","Aybsizlik prezumpsiyasi va malakali yuridik yordam olish huquqini ta’minlash bilan.","Shaxsning turar joy daxlsizligi va erkin harakatlanish huquqini ta’minlash bilan."],1],
+["Konstitutsiyaning 28-moddasida aybsizlik prezumpsiyasiga oid qaysi qoida bevosita mustahkamlangan?",["Ayblanuvchi o‘z aybsizligini isbotlashi shart emas va istalgan vaqtda ko‘rsatma berishdan bosh tortishi mumkin.","Aybga oid barcha shubhalar faqat sud tomonidan qo‘shimcha tekshiruv o‘tkazilgandan keyin bartaraf etiladi.","Shaxsning aybdorligi faqat prokuror tomonidan tasdiqlanganidan keyin qonuniy hisoblanadi.","Aybdorlikka oid barcha shubhalar, agar ularni bartaraf etish imkoniyatlari tugagan bo‘lsa, gumon qilinuvchi, ayblanuvchi yoki sudlanuvchi foydasiga hal qilinadi."],3],
+["Konstitutsiyaning 31-moddasiga ko‘ra, yozishmalar, telefon orqali so‘zlashuvlar va boshqa xabarlar sirini cheklashga qaysi holatda yo‘l qo‘yiladi?",["Faqat qonunga muvofiq va sud qaroriga asosan.","Faqat prokurorning yozma roziligi va tergov organining qarori asosida.","Davlat organining asoslantirilgan qarori va keyingi sud nazorati asosida.","Qonunda belgilangan hollarda davlat organining ruxsati bilan."],0],
+["Konstitutsiyaning 33-moddasiga muvofiq, axborotni izlash, olish va tarqatish huquqini cheklashga qanday shartlar asosida yo‘l qo‘yiladi?",["Qonunga muvofiq, davlat organining asoslantirilgan qarori bilan va jamoat manfaatlarini ko‘zlab.","Qonunga muvofiq, faqat konstitutsiyaviy tuzumni, sog‘liqni, ijtimoiy axloqni, boshqa shaxslar huquqlarini, jamoat xavfsizligi va tartibini hamda qonun bilan qo‘riqlanadigan sirlarni himoya qilish uchun zarur doirada.","Davlat organining qarori asosida, davlat xavfsizligi va jamoat tartibiga tahdid mavjud bo‘lgan barcha hollarda.","Faqat sud qaroriga asosan, konstitutsiyaviy tuzum va davlat xavfsizligini himoya qilish maqsadida."],1],
+["Konstitutsiyaning 34-moddasiga ko‘ra, davlat organlari va tashkilotlarining shaxsga tegishli hujjatlar bilan tanishish imkoniyatini ta’minlash majburiyati qaysi holatga nisbatan tatbiq etiladi?",["Faqat fuqaroning shaxsiy huquqlariga bevosita taalluqli bo‘lgan yakuniy qarorlarga.","Faqat davlat organlari tomonidan qabul qilingan va rasman e’lon qilingan hujjatlarga.","Har kimning huquqlari hamda qonuniy manfaatlariga daxldor hujjatlar, qarorlar va boshqa materiallarga.","Faqat sud va huquqni muhofaza qiluvchi organlar tomonidan chiqarilgan qarorlarga."],2],
+["Konstitutsiyaning 51-moddasiga muvofiq, davlat hisobidan oliy ma’lumot olish huquqining amalga oshirilish tartibi qaysi javobda to‘g‘ri ifodalangan?",["Fuqarolar davlat oliy ta’lim tashkilotlarida belgilangan tartibda imtihonsiz davlat hisobidan oliy ma’lumot olishga haqli.","Fuqarolar davlat va nodavlat oliy ta’lim tashkilotlarida tanlov asosida davlat hisobidan oliy ma’lumot olishga haqli.","Fuqarolar davlat ta’lim tashkilotlarida tanlov asosida davlat hisobidan oliy ma’lumot olishga haqli.","Fuqarolar davlat ta’lim tashkilotlarida faqat ijtimoiy ehtiyojmandlik asosida davlat hisobidan oliy ma’lumot olishga haqli."],2],
+["Konstitutsiyaning 52-moddasida o‘qituvchilar faoliyatiga nisbatan davlatning g‘amxo‘rligi qaysi yo‘nalishlarni qamrab oladi?",["O‘qituvchilarning sha’ni va qadr-qimmatini himoya qilish, ijtimoiy va moddiy farovonligi hamda kasbiy jihatdan o‘sishi haqida g‘amxo‘rlik qilish.","O‘qituvchilarning kasbiy mustaqilligi, moddiy ta’minoti va mehnat faoliyatini davlat tomonidan bevosita boshqarish.","O‘qituvchilarning ijtimoiy himoyasi, kasbiy malakasi va ta’lim tashkilotlaridagi lavozim kafolatlarini ta’minlash.","O‘qituvchilarning mehnat huquqlari, moddiy farovonligi va davlat organlaridagi vakolatlarini kengaytirish."],0],
+["Konstitutsiyaning 55-moddasiga muvofiq, inson huquq va erkinliklarini himoya qiluvchi xalqaro organlarga murojaat qilish huquqidan foydalanish uchun qanday shart bajarilishi kerak?",["Shaxs avval barcha sud instansiyalariga murojaat qilgan va ularning qarorlarini olgan bo‘lishi kerak.","Shaxs davlat organlariga murojaat qilgan, biroq ularning javobidan qoniqmagan bo‘lishi kerak.","Shaxs o‘z huquqlari buzilganligini isbotlab, Oliy sudning ruxsatini olgan bo‘lishi kerak.","Davlatning huquqiy himoyaga doir barcha ichki vositalaridan foydalanib bo‘lingan bo‘lishi kerak."],3]];
+const P4=[
+["Konstitutsiyaning 14-moddasiga muvofiq, davlat o‘z faoliyatini inson farovonligini va jamiyatning barqaror rivojlanishini ta’minlash maqsadida ______ asosida amalga oshiradi.",["qonuniylik, tenglik va ijtimoiy himoya prinsiplari","qonuniylik, ijtimoiy adolat va birdamlik prinsiplari","qonun ustuvorligi, ijtimoiy tenglik va hamjihatlik prinsiplari","ijtimoiy adolat, qonun ustuvorligi va davlat manfaatlari prinsiplari","qonuniylik, insonparvarlik va demokratik boshqaruv prinsiplari"],1],
+["Konstitutsiyaning 19-moddasiga ko‘ra, O‘zbekiston Respublikasida inson huquq va erkinliklari ______ tegishli bo‘ladi.",["fuqarolikni olgan paytdan boshlab","qonunda belgilangan yoshga yetgan paytdan boshlab","tug‘ilganidan boshlab","huquqiy layoqat vujudga kelgan paytdan boshlab","davlat tomonidan tan olingan paytdan boshlab"],2],
+["Konstitutsiyaning 20-moddasiga muvofiq, insonning huquq va erkinliklari ______ hamda ulardan sud qarorisiz mahrum etishga yoki ularni cheklab qo‘yishga hech kim haqli emas.",["davlat tomonidan kafolatlanadi","qonunchilik bilan tartibga solinadi","daxlsizdir","davlat organlari tomonidan muhofaza qilinadi","qonuniy himoya bilan ta’minlanadi"],2],
+["Konstitutsiyaning 27-moddasiga ko‘ra, shaxs sudning qarorisiz ______ ortiq muddat ushlab turilishi mumkin emas.",["yigirma to‘rt soatdan","o‘ttiz olti soatdan","yetmish ikki soatdan","qirq sakkiz soatdan","ellik olti soatdan"],3],
+["Konstitutsiyaning 31-moddasiga muvofiq, uy-joyda tintuv o‘tkazishga faqat ______ yo‘l qo‘yiladi.",["qonunda belgilangan hollarda va vakolatli organning yozma ruxsati bilan","qonunga muvofiq va sudning qaroriga asosan","tergov organining asoslantirilgan qarori va prokuror roziligi bilan","qonunda belgilangan tartibda va prokuror nazorati ostida","sudning roziligi hamda huquqni muhofaza qiluvchi organ qarori bilan"],1],
+["Konstitutsiyaning 33-moddasiga ko‘ra, axborotni izlash, olish va tarqatishga bo‘lgan huquq faqat qonunga muvofiq hamda ______ zarur bo‘lgan doirada cheklanishi mumkin.",["davlat va jamiyat manfaatlarini ta’minlash uchun","davlat xavfsizligi va iqtisodiy barqarorlikni saqlash uchun","konstitutsiyaviy tuzum, aholi sog‘lig‘i va jamoat xavfsizligini himoya qilish uchun","davlat organlari faoliyatining samaradorligini ta’minlash uchun","davlat manfaatlari va jamoatchilik fikrini himoya qilish uchun"],2],
+["Konstitutsiyaning 34-moddasiga muvofiq, davlat organlari va tashkilotlari har kimga ______ hujjatlar, qarorlar va boshqa materiallar bilan tanishish imkoniyatini ta’minlashi shart.",["uning shaxsiy hayoti va mulkiy manfaatlariga daxldor bo‘lgan","uning huquqlari hamda qonuniy manfaatlariga daxldor bo‘lgan","uning konstitutsiyaviy huquqlari va davlat manfaatlariga daxldor bo‘lgan","uning huquqiy maqomi va fuqarolik majburiyatlariga daxldor bo‘lgan","uning qonuniy huquqlari va ijtimoiy manfaatlariga daxldor bo‘lgan"],1],
+["Konstitutsiyaning 65-moddasiga muvofiq, O‘zbekiston iqtisodiyotining negizini ______ tashkil etadi.",["davlat va xususiy mulkning teng huquqliligi asosidagi mulk shakllari","davlat mulki hamda qonun bilan muhofaza qilinadigan xususiy mulk","fuqarolar va yuridik shaxslarning mulkiy huquqlari","xilma-xil shakllardagi mulk","bozor munosabatlariga asoslangan xususiy va davlat mulki"],3],
+["Konstitutsiyaning 66-moddasiga muvofiq, mulkdor o‘ziga tegishli mol-mulkka o‘z xohishicha ______.",["egalik qiladi, foydalanadi va qonunda belgilangan hollarda tasarruf etadi","egalik qiladi, undan foydalanadi va uni tasarruf etadi","egalik qiladi, boshqaradi va qonun doirasida foydalanadi","foydalanadi, tasarruf etadi va davlat nazorati ostida boshqaradi","egalik qiladi, uni boshqaradi va boshqa shaxslarga foydalanishga beradi"],1],
+["Konstitutsiyaning 68-moddasiga muvofiq, yer, yer osti boyliklari, suv, o‘simlik va hayvonot dunyosi hamda boshqa tabiiy resurslar ______.",["davlat mulki hisoblanadi va faqat davlat tomonidan tasarruf etiladi","umummilliy boylik hisoblanadi va davlat tomonidan boshqariladi","umummilliy boylikdir, ulardan oqilona foydalanish zarur va ular davlat muhofazasidadir","xalq mulki hisoblanadi va ulardan foydalanish davlat tomonidan cheklanadi","davlat va xalqning umumiy mulki hisoblanib, qonun asosida foydalaniladi"],2]];
+const POOLS=[P1,P2,P3,P4], TIMES=[10,17,20,25];
+/* ===== Holat ===== */
+let S={lang:"uz",mute:false,plays:0,av:0,wp:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem("kj")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("kj",JSON.stringify(S))}catch(e){}};
+const tr=k=>T[S.lang][k];
+const cv=$("#cv"),cx=cv.getContext("2d"),W=960,H=420,GY=345,PX=150;
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=x=>1-(1-x)*(1-x);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const hs=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s)};
+let G=null,NOW=0,LAST=0,BGX=0;
+
+/* ===== Ovoz va musiqa (WebAudio, tashqi fayllarsiz) ===== */
+let AC,MG,NB;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.9;MG.connect(AC.destination);NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){return null}}if(AC.state==="suspended")AC.resume();return AC}
+function tn(f,d,type,v,dl,f2){if(S.mute||!ac())return;const n=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||"square";o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(v||.1,n+.008);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(MG);o.start(n);o.stop(n+d+.03)}
+function nz(d,v,type,f0,f1,dl){if(S.mute||!ac())return;const n=AC.currentTime+(dl||0),s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type=type;f.frequency.setValueAtTime(f0,n);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);s.connect(f);f.connect(g);g.connect(MG);s.start(n,Math.random()*1.5);s.stop(n+d+.02)}
+const sfx={
+ pistol(){nz(.12,.5,"bandpass",2400,500);tn(220,.08,"square",.1,0,60)},
+ ak(){nz(.09,.45,"bandpass",2800,700);tn(180,.06,"sawtooth",.1,0,70)},
+ shotgun(){nz(.35,.8,"lowpass",3200,150);tn(90,.25,"sawtooth",.22,0,35)},
+ mini(){nz(.05,.28,"bandpass",3200,900);tn(140,.04,"square",.06,0,80)},
+ rocket(){nz(.5,.5,"bandpass",500,2600);tn(120,.4,"sawtooth",.12,0,320)},
+ boom(){nz(.8,.9,"lowpass",2400,60);tn(110,.55,"sine",.55,0,28)},
+ throw(){nz(.18,.25,"highpass",1500,4800)},
+ sword(){nz(.22,.45,"highpass",5000,900);tn(1100,.2,"triangle",.07,.04,300)},
+ laser(){tn(2200,.14,"sawtooth",.07,0,380)},
+ flame(){nz(.14,.3,"bandpass",1000,450)},
+ hit(){nz(.1,.4,"lowpass",900,150);tn(100,.1,"square",.12,0,50)},
+ tick(){tn(1000,.04,"sine",.07)},
+ click(){tn(660,.06,"square",.06,0,990)},
+ start(){[392,523,659,784].forEach((f,i)=>tn(f,.14,"square",.08,i*.07))},
+ ok(){[523,659,784,1047].forEach((f,i)=>tn(f,.18,"triangle",.14,i*.08))},
+ bad(){[330,247,185,110].forEach((f,i)=>tn(f,.25,"sawtooth",.1,i*.12))},
+ groan(){tn(95,.7,"sawtooth",.1,0,52);tn(101,.7,"square",.04,.03,48)},
+ roar(){nz(.9,.7,"lowpass",900,180);tn(70,.9,"sawtooth",.2,0,38)},
+ chomp(){nz(.1,.55,"lowpass",1800,300);tn(130,.12,"square",.12,0,48)},
+ jump(){tn(300,.25,"sine",.14,0,820)},
+ pop(){tn(500+Math.random()*900,.12,"sine",.05)},
+ win(){[523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>{tn(f,.28,"triangle",.14,i*.13);tn(f/2,.28,"square",.04,i*.13)})},
+ lose(){[392,370,349,330,262,196].forEach((f,i)=>tn(f,.35,"sawtooth",.09,i*.2,f*.96))}
+};
+const CH=[[110,[220,261.63,329.63]],[87.31,[174.61,220,261.63]],[130.81,[261.63,329.63,392]],[98,[196,246.94,293.66]]],LEAD=[0,2,1,2,2,1,0,1];
+const MU={on:0,step:0,next:0,tid:0,pause:0};
+function musStart(){if(MU.on||!ac())return;MU.on=1;MU.next=AC.currentTime+.1;MU.tid=setInterval(musTick,80)}
+function musTick(){if(!AC)return;const bpm=128+(G?G.lv*3:0),d=60/bpm/2;if(MU.next<AC.currentTime-.5)MU.next=AC.currentTime+.05;
+ while(MU.next<AC.currentTime+.25){if(!S.mute&&!MU.pause)musNote(MU.step,MU.next-AC.currentTime,d);MU.next+=d;MU.step++}}
+function musNote(s,dl,d){const bar=(s>>3)&3,i=s&7,ch=CH[bar],lv=G?G.lv:0;
+ if(i%2===0)tn(ch[0]*(i===4?2:1),d*1.8,"triangle",.2,dl);
+ tn(ch[1][(i*2)%3]*(i&1?2:1),d*.9,"square",.028,dl);
+ if(i===0||i===4)tn(150,.2,"sine",.38,dl,40);
+ if(i===2||i===6)nz(.14,.16,"highpass",1500,1500,dl);
+ nz(.03,.04+(lv>9?.02:0),"highpass",7000,7000,dl);
+ if(lv>=6)tn(ch[1][LEAD[i]]*2,d*1.5,"sawtooth",.03,dl+d*.02);
+ if(lv>=12&&i%2)nz(.03,.05,"highpass",9000,9000,dl+d*.5)}
+function musStop(){clearInterval(MU.tid);MU.on=0}
+
+/* ===== Qurollar ===== */
+const WP=[
+ {k:"bullet",rate:280,len:44,snd:"pistol"},{k:"bullet",rate:110,len:92,snd:"ak"},{k:"pellet",rate:720,len:72,snd:"shotgun"},
+ {k:"bullet",rate:55,len:90,snd:"mini",spread:35},{k:"rocket",rate:950,len:92,snd:"rocket"},{k:"grenade",rate:850,len:20,snd:"throw"},
+ {k:"sword",rate:480,len:100,snd:"sword"},{k:"laser",rate:0,len:72,snd:"laser"},{k:"flame",rate:38,len:78,snd:"flame"},{k:"star",rate:260,len:20,snd:"throw"}];
+function star4(c,r,ri){c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rr=i%2?ri:r;c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}c.closePath()}
+function drawWeapon(c,i,t,fl){
+ c.save();c.lineJoin="round";c.lineWidth=2;c.strokeStyle="#000";
+ const R=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x,y,w,h);c.strokeRect(x,y,w,h)};
+ switch(i){
+ case 0:R(0,-10,34,9,"#a9afb8");R(3,-1,9,18,"#3b3f45");R(32,-8,9,5,"#222");R(4,-12,8,3,"#ddd");break;
+ case 1:R(-26,-9,24,9,"#8d5524");R(0,-10,62,9,"#3e4349");R(62,-8,30,5,"#1f2326");R(18,-1,9,22,"#2b2f33");R(12,-14,28,4,"#6a7077");R(40,-1,5,7,"#222");break;
+ case 2:R(-28,-9,28,10,"#9a5b26");R(0,-10,66,7,"#666");R(0,-4,66,6,"#4a4a4a");R(66,-10,6,13,"#222");R(24,2,16,6,"#7b4a1d");break;
+ case 3:{const o=Math.sin(t*(fl>0?60:2))*3;R(-12,-16,34,26,"#333");for(let j=0;j<3;j++)R(22,-14+j*8+o*(j-1),64,5,j%2?"#777":"#a5a5a5");R(86,-17,6,26,"#222");R(-4,8,10,16,"#222");R(-10,-22,14,6,"#c9a227");break}
+ case 4:R(-32,-14,104,18,"#5b6b3a");R(70,-18,22,26,"#444");c.fillStyle="#c0392b";c.beginPath();c.moveTo(92,-9);c.lineTo(112,-5);c.lineTo(92,-1);c.closePath();c.fill();c.stroke();R(10,4,8,18,"#222");R(18,-22,16,6,"#222");break;
+ case 5:c.fillStyle="#3d6b2f";c.beginPath();c.ellipse(8,-2,12,16,0,0,7);c.fill();c.stroke();R(2,-24,12,9,"#888");c.strokeStyle="#ddd";c.lineWidth=3;c.beginPath();c.arc(20,-22,6,0,7);c.stroke();c.strokeStyle="#223";c.lineWidth=2;for(let y=-12;y<10;y+=7){c.beginPath();c.moveTo(-3,y);c.lineTo(19,y);c.stroke()}break;
+ case 6:{c.fillStyle="#cfd8dc";c.beginPath();c.moveTo(8,-6);c.lineTo(86,-6);c.lineTo(106,0);c.lineTo(86,6);c.lineTo(8,6);c.closePath();c.fill();c.stroke();c.strokeStyle="#90a4ae";c.beginPath();c.moveTo(12,0);c.lineTo(90,0);c.stroke();c.strokeStyle="#000";R(2,-17,9,34,"#b8860b");R(-24,-4,26,8,"#5d4037");
+  const g=c.createRadialGradient(-38,-3,2,-36,0,14);g.addColorStop(0,"#666");g.addColorStop(1,"#050505");c.fillStyle=g;c.beginPath();c.arc(-36,0,14,0,7);c.fill();c.stroke();
+  c.strokeStyle="#c9a227";c.lineWidth=3;c.beginPath();c.moveTo(-38,-13);c.quadraticCurveTo(-44,-24,-38,-30);c.stroke();c.fillStyle=Math.random()>.5?"#ffeb3b":"#ff7a00";c.beginPath();c.arc(-38,-31,4+Math.random()*3,0,7);c.fill();break}
+ case 7:R(0,-12,46,15,"#26a8c4");R(46,-8,26,8,"#0d47a1");R(6,3,9,16,"#1a237e");R(14,-17,22,5,"#6ff");c.fillStyle="#7ff";c.beginPath();c.arc(70,-4,5,0,7);c.fill();break;
+ case 8:R(-34,-20,22,40,"#c62828");R(-34,-20,22,7,"#8e0000");c.strokeStyle="#333";c.lineWidth=4;c.beginPath();c.moveTo(-12,0);c.quadraticCurveTo(-4,14,6,2);c.stroke();c.strokeStyle="#000";c.lineWidth=2;R(0,-10,56,11,"#555");R(56,-14,16,19,"#222");
+  {const g=c.createRadialGradient(76,-4,0,76,-4,12);g.addColorStop(0,"#fff");g.addColorStop(.5,"#ff9800");g.addColorStop(1,"#f000");c.fillStyle=g;c.beginPath();c.arc(76,-4,9+Math.random()*4,0,7);c.fill()}break;
+ case 9:c.translate(8,-4);c.rotate(t*9);c.fillStyle="#cfd8dc";star4(c,22,7);c.fill();c.stroke();c.fillStyle="#37474f";c.beginPath();c.arc(0,0,4,0,7);c.fill();break;
+ }
+ if(fl>0){const k=WP[i].k;if(k==="bullet"||k==="pellet"||k==="rocket"||k==="laser"){const L=WP[i].len+(i===4?14:0),col=k==="laser"?"100,240,255":"255,210,70",g=c.createRadialGradient(L,-5,0,L,-5,34*fl);g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.35,`rgba(${col},.9)`);g.addColorStop(1,`rgba(${col},0)`);c.globalCompositeOperation="lighter";c.fillStyle=g;c.beginPath();c.arc(L,-5,34*fl,0,7);c.fill()}}
+ c.restore()}
+
+/* ===== Avatarlar ===== */
+const AV=[{c:"#e53935",g:"m",band:"#e53935"},{c:"#43a047",g:"m",helm:"#4e6b2f"},{c:"#1e88e5",g:"m",mask:"#1e88e5"},
+ {c:"#ec407a",g:"f",hair:"pony",h:"#f06292"},{c:"#8e24aa",g:"f",hair:"bob",h:"#6a1b9a",tiara:1},{c:"#fb8c00",g:"f",hair:"buns",h:"#ef6c00"}];
+function hero(c,ai,wi,o){
+ const a=AV[ai],t=o.t||0,run=o.run?1:0,bob=run?Math.abs(Math.sin(t*13))*3:Math.sin(t*4)*1.5,sw=run?Math.sin(t*15):0,K="#0b0b0b",hx=2,hy=-116+bob,w6=Math.sin(t*6)*6;
+ c.save();c.lineCap="round";c.lineJoin="round";
+ if(a.hair==="pony"){c.strokeStyle=a.h;c.lineWidth=11;c.beginPath();c.moveTo(-20,hy-8);c.quadraticCurveTo(-52,hy+8+w6,-44,hy+50+w6);c.stroke()}
+ if(a.hair==="bob"){c.fillStyle=a.h;c.beginPath();c.arc(hx,hy+2,33,0,7);c.fill();c.fillRect(hx-33,hy,13,40);c.fillRect(hx+20,hy,13,40)}
+ if(a.hair==="buns"){c.fillStyle=a.h;c.beginPath();c.arc(hx-22,hy-27,12,0,7);c.arc(hx+26,hy-27,12,0,7);c.fill()}
+ if(a.band||a.mask){c.strokeStyle=a.band||a.mask;c.lineWidth=7;c.beginPath();c.moveTo(hx-24,hy-18);c.quadraticCurveTo(hx-48,hy-14+w6,hx-62,hy-4+w6*1.5);c.moveTo(hx-24,hy-16);c.quadraticCurveTo(hx-46,hy-2+w6,hx-58,hy+14+w6);c.stroke()}
+ c.strokeStyle=K;c.lineWidth=9;c.beginPath();c.moveTo(0,-44);c.lineTo(-14+sw*16,-2);c.moveTo(0,-44);c.lineTo(16-sw*16,-2);c.stroke();
+ if(a.g==="f"){c.fillStyle=a.c;c.beginPath();c.moveTo(-4,-54+bob);c.lineTo(-27,-27);c.lineTo(27,-27);c.lineTo(4,-54+bob);c.closePath();c.fill();c.strokeStyle="#fff8";c.lineWidth=2;c.beginPath();c.moveTo(-27,-28);c.lineTo(27,-28);c.stroke()}
+ c.strokeStyle=K;c.lineWidth=9;c.beginPath();c.moveTo(0,-44);c.lineTo(0,-90+bob);c.stroke();
+ c.strokeStyle=a.c;c.lineWidth=4;c.beginPath();c.moveTo(0,-56+bob);c.lineTo(0,-84+bob);c.stroke();
+ if(a.g==="m"){c.lineWidth=5;c.beginPath();c.moveTo(-6,-46);c.lineTo(6,-46);c.stroke()}
+ c.strokeStyle=K;c.lineWidth=7;c.beginPath();c.moveTo(0,-84+bob);c.lineTo(-16,-64+bob+sw*10);c.stroke();
+ const g=c.createRadialGradient(hx-9,hy-12,3,hx,hy,30);g.addColorStop(0,"#444");g.addColorStop(1,"#040404");c.fillStyle=g;c.beginPath();c.arc(hx,hy,28,0,7);c.fill();
+ if(a.hair){c.fillStyle=a.h;c.beginPath();c.arc(hx,hy-1,29,Math.PI*1.04,Math.PI*1.96);c.closePath();c.fill()}
+ if(a.helm){c.fillStyle=a.helm;c.beginPath();c.arc(hx,hy-2,31,Math.PI,2*Math.PI);c.fill();c.fillRect(hx-33,hy-5,66,6);c.fillStyle="#ffd54f";star4(c,6,2.5);c.save();c.translate(hx+4,hy-20);c.fill();c.restore()}
+ if(a.band||a.mask){c.save();c.beginPath();c.arc(hx,hy,28.5,0,7);c.clip();c.fillStyle=a.band||a.mask;c.fillRect(hx-30,hy-24,60,8);if(a.mask)c.fillRect(hx-30,hy+9,60,30);c.restore()}
+ if(a.tiara){c.fillStyle="#ffca28";c.beginPath();c.moveTo(hx-16,hy-27);c.lineTo(hx-12,hy-40);c.lineTo(hx-5,hy-30);c.lineTo(hx+2,hy-43);c.lineTo(hx+9,hy-30);c.lineTo(hx+16,hy-40);c.lineTo(hx+20,hy-27);c.closePath();c.fill()}
+ if(a.hair==="pony"){c.fillStyle="#ff80ab";c.beginPath();c.arc(hx-22,hy-14,7,0,7);c.fill()}
+ c.fillStyle="#fff";for(const ex of [-1,18]){c.beginPath();c.ellipse(ex,hy-2,8.5,7.5,0,0,7);c.fill()}
+ c.fillStyle=K;c.beginPath();c.moveTo(-12,hy-16);c.lineTo(8,hy-16);c.lineTo(8,hy-3);c.fill();c.beginPath();c.moveTo(9,hy-16);c.lineTo(29,hy-16);c.lineTo(9,hy-3);c.fill();
+ c.beginPath();c.arc(4,hy-1,3.5,0,7);c.arc(21,hy-1,3.5,0,7);c.fill();
+ if(a.g==="f"){c.strokeStyle=K;c.lineWidth=2;c.beginPath();c.moveTo(-9,hy-5);c.lineTo(-14,hy-9);c.moveTo(-9,hy-1);c.lineTo(-15,hy-2);c.moveTo(26,hy-5);c.lineTo(31,hy-9);c.stroke()}
+ const hx2=28,hy2=(o.hy!==undefined?o.hy:-82)+bob;
+ c.strokeStyle=K;c.lineWidth=7;c.beginPath();c.moveTo(0,-84+bob);c.lineTo(hx2,hy2);c.stroke();
+ c.save();c.translate(hx2,hy2);c.rotate(o.rot||0);drawWeapon(c,wi,t,o.fl||0);c.restore();
+ c.restore()}
+
+/* ===== Zombi turlari: [hue, ko'z, tana(0 ikki oyoq,1 to'rt oyoq,2 o'rgimchak 8 oyoq), qo'l, bezak, semiz, baland] ===== */
+const ZS=[[100,2,0,2,"",0,0],[175,1,0,2,"",0,0],[215,2,0,2,"helm",1,0],[320,3,0,2,"mohawk",0,0],[28,2,2,2,"",0,0],
+ [285,2,1,2,"spike",0,0],[70,2,0,4,"",0,0],[355,2,0,2,"horn",0,0],[190,1,0,2,"spike",1,0],[140,3,2,2,"horn",0,0],
+ [45,2,0,2,"bone",0,1],[25,1,1,2,"",0,0],[330,3,0,4,"mohawk",0,0],[230,1,2,2,"spike",0,0],[15,2,0,2,"horn spike",1,0],
+ [95,3,1,2,"tent",0,0],[300,2,0,4,"horn",0,1],[170,2,2,2,"tent horn",0,0],[345,1,1,2,"horn spike",0,0],[48,3,0,4,"horn crown",1,1]];
+const zs=lv=>(.9+lv*.045)*(lv===19?1.1:1);
+const front=lv=>zs(lv)*(ZS[lv][2]===0?(ZS[lv][3]===4?54:50):ZS[lv][2]===1?80:70);
+function zombie(x,lv,o){
+ const [h,E,B,A,X,F,TL]=ZS[lv],sc=zs(lv),t=NOW/1000,boss=lv===19,wk=o.walk?1:0,bone=X.includes("bone");
+ const sk=bone?"hsl(45,25%,86%)":`hsl(${h},45%,50%)`,sk2=bone?"hsl(45,20%,62%)":`hsl(${h},45%,30%)`,sh=`hsl(${(h+170)%360},40%,34%)`,
+  sw=Math.sin(t*(wk?11:2)),bob=Math.sin(t*(wk?11:3))*(wk?3:2),eyeC=lv>=8?"#ff2a2a":"#111",out="#0e1a14",m=o.mouth||0;
+ if(lv>=3&&!o.dead){const g=cx.createRadialGradient(x,GY-60*sc,10,x,GY-60*sc,120*sc);g.addColorStop(0,`rgba(255,${boss?40:90},40,${.08+lv*.012})`);g.addColorStop(1,"#f000");cx.fillStyle=g;cx.beginPath();cx.arc(x,GY-60*sc,120*sc,0,7);cx.fill()}
+ cx.fillStyle="#0008";cx.beginPath();cx.ellipse(x,GY+3,(B?62:38)*sc,9*sc,0,0,7);cx.fill();
+ cx.save();cx.translate(x+(o.shake||0),GY+(o.lunge||0));cx.scale(-sc,sc);
+ if(o.dead){cx.rotate(-1.45*o.dead);cx.globalAlpha=1-clamp((o.dead-.5)/.5,0,1)}
+ if(o.hit>0)cx.filter=`brightness(${1+o.hit*2.2})`;
+ cx.lineCap="round";cx.lineJoin="round";cx.lineWidth=2;
+ let hx,hy,r=F?31:26;
+ if(B===0){
+  const ty=TL?-102:-90,fw=F?28:18;cx.strokeStyle=boss?"#5a1530":"#33417a";cx.lineWidth=F?16:12;
+  cx.beginPath();cx.moveTo(-6,-40);cx.lineTo(-8+sw*10,-2);cx.moveTo(8,-40);cx.lineTo(10-sw*10,-2);cx.stroke();
+  cx.lineWidth=2;cx.fillStyle=sh;cx.strokeStyle=out;cx.beginPath();cx.roundRect(-fw,ty+bob,fw*2,TL?64:52,8);cx.fill();cx.stroke();
+  cx.fillStyle="#0003";cx.fillRect(-fw+4,ty+bob+14,fw*2-8,5);cx.fillRect(-fw+8,ty+bob+30,fw*2-16,4);
+  for(let i=0;i<A;i++){const ay=ty+9+i*9+bob;cx.strokeStyle=sk;cx.lineWidth=9;cx.beginPath();cx.moveTo(8,ay);cx.lineTo(48-i*4,ay-3+sw*5*(i%2?-1:1));cx.stroke();cx.fillStyle=sk2;cx.beginPath();cx.arc(50-i*4,ay-3+sw*5*(i%2?-1:1),6,0,7);cx.fill()}
+  hx=4;hy=(TL?-134:-114)+bob;
+ }else if(B===1){
+  cx.strokeStyle=sk2;cx.lineWidth=11;for(let i=0;i<4;i++){const sx=[-34,-14,16,36][i];cx.beginPath();cx.moveTo(sx,-48);cx.lineTo(sx+sw*9*(i%2?1:-1),-2);cx.stroke()}
+  cx.lineWidth=2;cx.fillStyle=sk;cx.strokeStyle=out;cx.beginPath();cx.ellipse(0,-62+bob,50,27,0,0,7);cx.fill();cx.stroke();
+  cx.fillStyle=sk2;for(const [px,py,pr] of [[-20,-70,7],[8,-56,6],[26,-72,5],[-6,-80,5]]){cx.beginPath();cx.arc(px,py+bob,pr,0,7);cx.fill()}
+  if(X.includes("spike")){cx.fillStyle="#e6e0c8";for(let i=-3;i<=3;i++){cx.beginPath();cx.moveTo(i*13-6,-86+bob);cx.lineTo(i*13,-104+bob);cx.lineTo(i*13+6,-86+bob);cx.fill()}}
+  cx.strokeStyle=sk;cx.lineWidth=10;cx.beginPath();cx.moveTo(40,-66+bob);cx.lineTo(56,-76+bob);cx.stroke();
+  hx=58;hy=-78+bob;
+ }else{
+  cx.lineWidth=5;for(let i=0;i<4;i++)for(const k of [0,1]){const sx=[-30,-10,12,32][i]+k*6,ph=Math.sin(t*(wk?10:3)+i*1.6+k*.8)*(wk?10:3);cx.strokeStyle=k?sk2:sk;cx.lineWidth=k?4:5;cx.beginPath();cx.moveTo(sx*.6,-64+bob);cx.lineTo(sx*1.8,-104+bob*.5);cx.lineTo(sx*2.4+ph,-2);cx.stroke()}
+  cx.lineWidth=2;const g=cx.createRadialGradient(-8,-76+bob,4,0,-64+bob,40);g.addColorStop(0,`hsl(${h},45%,62%)`);g.addColorStop(1,sk2);cx.fillStyle=g;cx.strokeStyle=out;cx.beginPath();cx.ellipse(0,-64+bob,36,28,0,0,7);cx.fill();cx.stroke();
+  cx.fillStyle=sh;for(const [px,py,pr] of [[-14,-72,6],[6,-58,5],[-4,-78,4]]){cx.beginPath();cx.arc(px,py+bob,pr,0,7);cx.fill()}
+  hx=38;hy=-88+bob;r=22;
+ }
+ // bosh
+ if(X.includes("tent")){cx.strokeStyle=sk2;cx.lineWidth=6;for(let i=0;i<3;i++){cx.beginPath();cx.moveTo(hx-r*.6,hy-r*.2+i*7);cx.quadraticCurveTo(hx-r-14,hy+Math.sin(t*4+i)*14+i*8,hx-r-30,hy+Math.sin(t*3+i*2)*16+i*12);cx.stroke()}}
+ const hg=cx.createRadialGradient(hx-r*.3,hy-r*.35,r*.1,hx,hy,r*1.05);hg.addColorStop(0,bone?"#fff":`hsl(${h},50%,66%)`);hg.addColorStop(1,sk);
+ cx.fillStyle=hg;cx.strokeStyle=out;cx.lineWidth=2;cx.beginPath();cx.arc(hx,hy,r,0,7);cx.fill();cx.stroke();
+ if(X.includes("mohawk")){cx.fillStyle="#e87aa5";cx.strokeStyle="#a0446c";cx.beginPath();cx.ellipse(hx,hy-r*.95,r*.7,r*.38,0,0,7);cx.fill();cx.stroke()}
+ if(X.includes("spike")&&B===0){cx.fillStyle="#e6e0c8";for(let i=-2;i<=2;i++){cx.beginPath();cx.moveTo(hx+i*9-5,hy-r*.85);cx.lineTo(hx+i*9,hy-r-14);cx.lineTo(hx+i*9+5,hy-r*.85);cx.fill()}}
+ if(X.includes("horn")){cx.fillStyle=boss?"#ffcc00":"#efe2b8";for(const s of [-1,1]){cx.beginPath();cx.moveTo(hx+s*r*.55-5,hy-r*.8);cx.quadraticCurveTo(hx+s*r*.9,hy-r-14,hx+s*r*1.1,hy-r-28);cx.lineTo(hx+s*r*.55+6,hy-r*.8);cx.fill();cx.stroke()}}
+ if(X.includes("helm")){cx.fillStyle="#7d8791";cx.beginPath();cx.arc(hx,hy-3,r*1.06,Math.PI,2*Math.PI);cx.fill();cx.stroke();cx.fillStyle="#cfd8dc";for(let i=-2;i<=2;i++){cx.beginPath();cx.arc(hx+i*8,hy-r*.8+Math.abs(i)*2,2,0,7);cx.fill()}}
+ if(X.includes("crown")){cx.fillStyle="#ffcc00";cx.strokeStyle="#a67c00";cx.beginPath();cx.moveTo(hx-r*.8,hy-r*.75);cx.lineTo(hx-r*.8,hy-r-14);cx.lineTo(hx-r*.4,hy-r-2);cx.lineTo(hx,hy-r-18);cx.lineTo(hx+r*.4,hy-r-2);cx.lineTo(hx+r*.8,hy-r-14);cx.lineTo(hx+r*.8,hy-r*.75);cx.closePath();cx.fill();cx.stroke()}
+ // ko'zlar
+ const eyes=E===1?[[.28,-.15,.55]]:E===2?[[.5,-.2,.36],[-.2,-.2,.26]]:[[.55,-.05,.27],[.08,-.4,.27],[-.38,-.05,.22]];
+ for(const [ex,ey,er] of eyes){cx.fillStyle=bone?"#111":"#fff";cx.strokeStyle=out;cx.lineWidth=1.5;cx.beginPath();cx.arc(hx+r*ex,hy+r*ey,r*er,0,7);cx.fill();cx.stroke();cx.fillStyle=eyeC;cx.beginPath();cx.arc(hx+r*ex+r*er*.25,hy+r*ey,r*er*(bone?.45:.45),0,7);cx.fill()}
+ // og'iz
+ const my=hy+r*.55,mr=r*(.2+.38*m);cx.fillStyle="#2b0707";cx.beginPath();cx.ellipse(hx+r*.4,my,r*.5,mr,0,0,7);cx.fill();
+ cx.fillStyle="#fff";for(let i=0;i<4;i++){cx.beginPath();cx.moveTo(hx+r*(.02+i*.2),my-mr*.9);cx.lineTo(hx+r*(.1+i*.2),my-mr*.2);cx.lineTo(hx+r*(.18+i*.2),my-mr*.9);cx.fill()}
+ cx.restore();cx.filter="none"}
+
+/* ===== Fon ===== */
+const FF=Array.from({length:26},()=>({x:rnd(0,W),y:rnd(120,GY-10),p:rnd(0,6),s:rnd(.3,1)}));
+const STARS=Array.from({length:70},()=>({x:rnd(0,W),y:rnd(0,190),r:rnd(.5,1.7),p:rnd(0,6)}));
+function layer(k,col){const f=[.12,.3,.55][k],sp=[230,190,160][k],sz=[.7,1,1.3][k],n0=Math.floor(BGX*f/sp)-1;cx.fillStyle=col;
+ for(let n=n0;n<n0+W/sp+3;n++){const x=n*sp-BGX*f+hs(n+k*50)*40,s=sz*(.8+hs(n*3+k)*.6);cx.fillRect(x-6*s,GY-92*s,12*s,92*s);
+  for(const [dx,dy,r] of [[0,-100,46],[-32,-76,32],[32,-76,32],[0,-60,30]]){cx.beginPath();cx.arc(x+dx*s,GY+dy*s+8,r*s,0,7);cx.fill()}}}
+function bgDraw(lv){
+ const h=(210+lv*9)%360,L=Math.max(15,31-lv*.6);
+ let g=cx.createLinearGradient(0,0,0,GY);g.addColorStop(0,`hsl(${h},55%,${L-8}%)`);g.addColorStop(.7,`hsl(${(h+25)%360},50%,${L+8}%)`);g.addColorStop(1,`hsl(${(h+40)%360},55%,${L+18}%)`);
+ cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ cx.fillStyle="#fff";for(const s of STARS){cx.globalAlpha=.25+.5*Math.abs(Math.sin(NOW/700+s.p));cx.beginPath();cx.arc(s.x,s.y,s.r,0,7);cx.fill()}cx.globalAlpha=1;
+ const mx=800,my=78,mg=cx.createRadialGradient(mx,my,10,mx,my,130);mg.addColorStop(0,lv>12?"rgba(255,120,80,.45)":"rgba(255,240,200,.4)");mg.addColorStop(1,"#fff0");cx.fillStyle=mg;cx.fillRect(mx-140,my-140,280,280);
+ cx.fillStyle=lv>12?"#ffb199":"#fff3d1";cx.beginPath();cx.arc(mx,my,34,0,7);cx.fill();cx.fillStyle="#0002";for(const [a,b,r] of [[-10,-8,8],[12,10,6],[6,-16,4]]){cx.beginPath();cx.arc(mx+a,my+b,r,0,7);cx.fill()}
+ layer(0,`hsla(${h},40%,${L+2}%,.9)`);layer(1,`hsla(${h},38%,${L-3}%,.95)`);layer(2,`hsla(${h},35%,${L-8}%,1)`);
+ for(let j=0;j<5;j++){const fx0=((j*230+NOW*.018*(1+j%2))%(W+400))-200;const fg=cx.createRadialGradient(fx0,GY-26,5,fx0,GY-26,170);fg.addColorStop(0,"rgba(255,255,255,.10)");fg.addColorStop(1,"#fff0");cx.fillStyle=fg;cx.fillRect(fx0-170,GY-90,340,120)}
+ const o=BGX%60;for(let i=-1;i<17;i++){const x=i*60-o,lg=(Math.floor((BGX)/60)+i)&1;cx.fillStyle=`hsl(${h},28%,${L+9+lg*3}%)`;cx.fillRect(x,GY,60,26);cx.fillStyle="#fff2";cx.fillRect(x,GY,60,4);cx.strokeStyle="#0006";cx.lineWidth=1;cx.strokeRect(x,GY,60,26)}
+ cx.fillStyle=`hsl(${h},30%,${L-4}%)`;cx.fillRect(0,GY+26,W,H);cx.strokeStyle="#0007";for(let y=GY+26;y<H;y+=24)for(let x=-60+((y/24)&1)*30-o;x<W;x+=60)cx.strokeRect(x,y,60,24);
+ cx.fillStyle=`hsl(${(h+80)%360},45%,32%)`;for(let i=0;i<40;i++){const x=((i*47-BGX)%(W+60)+W+60)%(W+60)-30;cx.beginPath();cx.moveTo(x-3,GY);cx.lineTo(x,GY-6-hs(i)*6);cx.lineTo(x+3,GY);cx.fill()}
+ const n0=Math.floor(BGX/520)-1;for(let n=n0;n<n0+4;n++){const x=n*520+130+hs(n)*220-BGX;cx.fillStyle="#2a3b44";cx.beginPath();cx.roundRect(x,GY-34,24,34,[12,12,0,0]);cx.fill();cx.fillStyle="#fff3";cx.fillRect(x+11,GY-26,2,14);cx.fillRect(x+6,GY-21,12,2)}
+ cx.globalCompositeOperation="lighter";for(const f of FF){const x=(f.x+Math.sin(NOW/900+f.p)*30-BGX*.4+W*10)%W,y=f.y+Math.cos(NOW/700+f.p)*14,a=.3+.5*Math.sin(NOW/400+f.p*3)**2;cx.fillStyle=`rgba(255,240,140,${a})`;cx.beginPath();cx.arc(x,y,2.2*f.s+1,0,7);cx.fill()}cx.globalCompositeOperation="source-over"}
+
+/* ===== Zarralar ===== */
+function spark(x,y,c,n,o){for(let i=0;i<n;i++){const q=Object.assign({x,y,vx:rnd(-220,220),vy:rnd(-260,60),l:rnd(.3,.7),c,s:4,g:600},o||{});q.l0=q.l;G.par.push(q)}}
+function smokeP(x,y,big){G.par.push({x,y,vx:rnd(-30,30),vy:rnd(-60,-10),l:rnd(.5,1),l0:1,sm:1,s:big?18:8,g:-20})}
+function explode(x,y,s){sfx.boom();G.shake=Math.max(G.shake,8+6*s);G.flashW=Math.max(G.flashW,.3*s);G.hit=1;G.rg.push({x,y,r:10,l:1});
+ for(let i=0;i<26*s;i++)spark(x,y,["#ffd23f","#ff8c1a","#ff4a1a","#fff"][i%4],1,{vx:rnd(-420,420)*s,vy:rnd(-520,100)*s,l:rnd(.4,.9),s:rnd(3,7),add:1});
+ for(let i=0;i<8*s;i++)smokeP(x+rnd(-20,20),y+rnd(-20,20),1)}
+function floatT(s,x,y,c){G.tx.push({s,x,y,l:1,c})}
+
+/* ===== O'yin mantiqi ===== */
+function updHud(){const l=G?G.lv:0;$("#lvl").textContent=tr("lvl")+" "+(l+1)+"/20";[...$("#dots").children].forEach((d,i)=>d.className=i<l?"d":i===l?"c":"")}
+{const d=$("#dots");for(let i=0;i<20;i++)d.appendChild(document.createElement("i"))}
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));if(id)$("#"+id).classList.add("on")}
+function newGame(){const plan=[];POOLS.forEach((p,pi)=>shuffle([...p.keys()]).slice(0,5).forEach(i=>plan.push([pi,i])));
+ G={lv:0,plan,phase:"walk",pt:NOW,ex:1150,ex0:650,hp:1,pr:[],par:[],rg:[],tx:[],shake:0,flashW:0,ed:0,fl:0,hit:0,dx:0,ns:0,ok:false,eat:0,beam:0,hsT:0};MU.pause=0;startLevel()}
+function startLevel(){G.ex=1150;G.ed=0;G.hp=1;G.dx=0;G.eat=0;G.dead=0;G.beam=0;G.pr=[];G.phase="walk";G.pt=NOW;
+ $("#q").textContent="";$("#opts").innerHTML="";$("#msg").textContent=tr("walk");$("#tb").style.width="0";$("#tn").textContent="";updHud();G.lv===19?sfx.roar():sfx.groan()}
+function showQ(){const [p,i]=G.plan[G.lv],d=POOLS[p][i],ru=S.lang==="ru"&&d[3];
+ const txt=ru?d[3]:d[0],ops=(ru?d[4]:d[1]).map((t,k)=>({t,ok:k===d[2]}));
+ G.opts=shuffle(ops);G.dur=TIMES[p];G.phase="ask";G.pt=NOW;G.lastTick=99;
+ $("#msg").textContent="";$("#q").textContent=txt;const box=$("#opts");box.innerHTML="";
+ G.opts.forEach((o,k)=>{const b=document.createElement("button");b.className="opt";b.innerHTML="<b>"+"ABCDE"[k]+"</b><span></span>";b.lastChild.textContent=o.t;b.onclick=()=>answer(k);box.appendChild(b)})}
+function answer(k){if(G.phase!=="ask")return;const bs=[...document.querySelectorAll(".opt")];
+ bs.forEach((b,i)=>{b.disabled=true;if(G.opts[i].ok)b.classList.add("ok")});
+ G.ok=k>=0&&G.opts[k].ok;if(k>=0&&!G.ok)bs[k].classList.add("no");
+ $("#msg").textContent=G.ok?tr("good"):(k<0?tr("tout"):tr("badm"));G.ok?sfx.ok():sfx.bad();
+ G.fd=G.lv<10?3:5;G.phase="fight";G.pt=NOW;G.ns=NOW+300;G.ex0=G.ex;G.eat=0;G.dead=0;G.sw0=-9e9;G.hitAt=0;$("#tb").style.width="0"}
+function fire(){const w=WP[S.wp],sc=zs(G.lv),fr=front(G.lv),mx=PX+G.dx+28+w.len,my=GY-82,tx=G.ex-fr,ty=GY-60*sc;
+ if(w.k!=="flame")sfx[w.snd]();G.fl=1;
+ if(w.k==="bullet"){G.pr.push({k:"b",x:mx,y:my,vx:1300,vy:w.spread?rnd(-w.spread,w.spread):0});spark(PX+50,my+8,"#fc6",1,{vx:rnd(-60,0),vy:-160,s:3})}
+ else if(w.k==="pellet"){for(let i=0;i<6;i++)G.pr.push({k:"b",x:mx,y:my,vx:rnd(1000,1200),vy:rnd(-110,110)});smokeP(mx,my)}
+ else if(w.k==="rocket")G.pr.push({k:"r",x:mx,y:my,vx:780});
+ else if(w.k==="grenade"){const T0=.75,x0=PX+40,y0=GY-100,g=1300;G.pr.push({k:"g",x:x0,y:y0,vx:(tx-x0)/T0,vy:(ty-y0-.5*g*T0*T0)/T0,a:0,T:T0,r:0})}
+ else if(w.k==="star")G.pr.push({k:"s",x:PX+40,y:GY-95,vx:1000,vy:0,r:0});
+ else if(w.k==="flame"){if(NOW-G.fs>110||!G.fs){G.fs=NOW;sfx.flame()}for(let i=0;i<2;i++)G.pr.push({k:"f",x:mx,y:my+rnd(-3,3),vx:rnd(520,760),vy:rnd(-50,50),l:.5,s:rnd(7,12)})}}
+function hitFx(p){const sc=zs(G.lv);
+ if(p.k==="r"){explode(p.x,p.y,1.2);return}
+ G.hit=1;if(NOW-G.hsT>70){G.hsT=NOW;sfx.hit()}
+ spark(p.x,p.y,p.k==="f"?"#ffa030":"#a6ff6a",p.k==="f"?3:6,{add:p.k==="f"})}
+function fightStep(dt){const u=(NOW-G.pt)/1000,D=G.fd,w=WP[S.wp],sc=zs(G.lv),fr=front(G.lv);
+ if(G.ok){const a0=.3,a1=D-.9;G.beam=0;
+  if(u>=a0&&u<a1){G.hp=1-(u-a0)/(a1-a0)*.98;
+   if(w.k==="sword"){G.dx+=(Math.max(0,G.ex-fr-PX-130)-G.dx)*Math.min(1,dt*14);
+    if(NOW>G.ns){G.ns=NOW+w.rate;G.sw0=NOW;G.hitAt=NOW+140;sfx.sword()}}
+   else if(w.k==="laser"){G.beam=1;G.fl=.6;if(NOW>G.ns){G.ns=NOW+110;sfx.laser();spark(G.ex-fr,GY-70*sc+rnd(-20,20),"#8ff",3,{add:1});G.hit=.6;G.shake=2}}
+   else if(NOW>G.ns){G.ns=NOW+w.rate;fire()}}
+  if(G.hitAt&&NOW>=G.hitAt){G.hitAt=0;G.rg.push({x:G.ex-fr*.7,y:GY-75*sc,r:10,l:.6,sl:1});explode(G.ex-fr*.6,GY-70*sc,.7)}
+  if(u>=a1&&!G.dead){G.dead=1;G.hp=0;explode(G.ex-fr*.5,GY-65*sc,1.4);floatT(tr("ko"),G.ex,GY-190*sc,"#ffd23f");sfx.roar()}
+  if(u>=D-.7)G.ed=clamp((u-(D-.7))/.7,0,1);
+  if(u>=D-.7&&w.k==="sword")G.dx+=(0-G.dx)*Math.min(1,dt*8);
+  if(u>=D){G.phase="cele";G.pt=NOW;G.ex=2000;G.dx=0;sfx.jump();setTimeout(sfx.ok,350);
+   for(let i=0;i<46;i++)spark(PX,GY-100,`hsl(${rnd(0,360)},95%,60%)`,1,{vy:rnd(-640,-200),vx:rnd(-320,320),l:rnd(.9,1.5),s:5,add:1})}
+ }else{const ap=D*.45,exT=PX+46+fr;G.ex=G.ex0+(exT-G.ex0)*ease(Math.min(1,u/ap));
+  if(u>=ap){G.eat=clamp((u-ap)/(D-ap),0,1);
+   if(!G.eaten){G.eaten=1;sfx.roar()}
+   if(NOW>G.ns){G.ns=NOW+330;sfx.chomp();G.shake=6;spark(PX+20,GY-70,"#e33",8);spark(PX+20,GY-70,"#9f4",5);floatT(tr("eat"),PX+30,GY-170*Math.min(1.3,sc),"#ff5a4a")}}
+  else G.eaten=0;
+  if(u>=D)lose()}}
+function update(dt){BGX+=dt*14;if(!G)return;
+ if(G.phase==="walk"){const u=Math.min(1,(NOW-G.pt)/1300);G.ex=1150-500*ease(u);if(u>=1)showQ()}
+ else if(G.phase==="ask"){const rem=G.dur-(NOW-G.pt)/1000;$("#tb").style.width=Math.max(0,rem/G.dur*100)+"%";
+  $("#tb").style.background=rem<=3?"#e74c3c":rem<=G.dur/2?"#f39c12":"#27ae60";$("#tn").textContent=Math.ceil(Math.max(0,rem))+"s";
+  if(rem<=3&&Math.ceil(rem)!==G.lastTick){G.lastTick=Math.ceil(rem);sfx.tick()}if(rem<=0)answer(-1)}
+ else if(G.phase==="fight")fightStep(dt);
+ else if(G.phase==="cele"){if(NOW-G.pt>1100){if(G.lv>=19){win();return}G.phase="run";G.pt=NOW}}
+ else if(G.phase==="run"){BGX+=dt*520;if(NOW-G.pt>800){G.lv++;startLevel()}}
+ const fr=front(G.lv);
+ for(const p of G.pr){
+  if(p.k==="g"){p.a+=dt;p.vy+=1300*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=dt*14;if(p.a>=p.T){p.d=1;explode(p.x,p.y,1)}}
+  else{p.x+=p.vx*dt;p.y+=(p.vy||0)*dt;if(p.k==="s")p.r+=dt*20;if(p.k==="f"){p.s+=dt*20;p.l-=dt;if(p.l<=0)p.d=1}
+   if(p.k==="r"&&Math.random()<.9)smokeP(p.x-12,p.y);
+   if(!p.d&&p.x>=G.ex-fr){p.d=1;hitFx(p)}}}
+ G.pr=G.pr.filter(p=>!p.d&&p.x<W+80);
+ for(const p of G.par){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=(p.g||0)*dt;p.l-=dt}G.par=G.par.filter(p=>p.l>0);
+ for(const r of G.rg){r.r+=dt*(r.sl?300:620);r.l-=dt*(r.sl?3:2.2)}G.rg=G.rg.filter(r=>r.l>0);
+ for(const t of G.tx){t.y-=dt*50;t.l-=dt*.9}G.tx=G.tx.filter(t=>t.l>0);
+ G.fl=Math.max(0,G.fl-dt*8);G.hit=Math.max(0,G.hit-dt*6);G.shake=Math.max(0,G.shake-dt*22);G.flashW=Math.max(0,G.flashW-dt*2)}
+function lose(){G.phase="lose";MU.pause=1;sfx.lose();show("lose")}
+function win(){G.phase="win";MU.pause=1;sfx.win();show("win");fxInit()}
+
+/* ===== Chizish ===== */
+function drawPlayer(){
+ const ph=G?G.phase:"idle",o={t:NOW/1000,fl:G?G.fl:0};let x=PX+(G?G.dx:0),y=GY,sx=1,sy=1,al=1;
+ if(G&&ph==="fight"&&G.ok&&WP[S.wp].k==="sword"){o.rot=-.5+(NOW-G.sw0<300?(NOW-G.sw0)/300*2.9-.9:0);o.hy=-92;o.run=G.dx<Math.max(0,G.ex-front(G.lv)-PX-130)-8&&G.dx>1}
+ if(G&&ph==="fight"&&!G.ok){o.rot=.6;o.hy=-70;x+=rnd(-2,2)*(G.eat?3:1);if(G.eat){x+=G.eat*50;sy=1-G.eat*.85;al=1-G.eat*.5}}
+ if(G&&ph==="cele"){const u=(NOW-G.pt)/1100,v=G.lv%3;y-=Math.abs(Math.sin(u*Math.PI*2))*80;o.rot=v===1?-1.1+Math.sin(u*30)*.3:-1.0;o.hy=-98}
+ if(G&&ph==="win"){y-=Math.abs(Math.sin(NOW/260))*70;o.rot=-1.1;o.hy=-98}
+ if(G&&ph==="run"){o.run=1}
+ cx.fillStyle="#0007";cx.beginPath();cx.ellipse(x,GY+3,34*(1-(GY-y)/260),8,0,0,7);cx.fill();
+ cx.save();cx.globalAlpha=al;cx.translate(x,y);
+ if(G&&ph==="cele"){const u=(NOW-G.pt)/1100,v=G.lv%3;if(v===0&&u<.5){cx.translate(0,-60);cx.rotate(-u*4*Math.PI);cx.translate(0,60)}else if(v===2)cx.scale(Math.cos(u*18),1)}
+ cx.scale(sx,sy);hero(cx,S.av,S.wp,o);cx.restore()}
+function draw(){
+ const lv=G?G.lv:0,sc=zs(lv),fr=front(lv);cx.save();if(G&&G.shake)cx.translate(rnd(-G.shake,G.shake),rnd(-G.shake,G.shake));
+ bgDraw(lv);
+ const ex=G?G.ex:650,eat=G&&G.phase==="fight"&&!G.ok?G.eat:0;
+ drawPlayer();
+ zombie(ex,lv,{walk:G&&(G.phase==="walk"||(G.phase==="fight"&&!G.ok&&!G.eat)),dead:G?G.ed:0,hit:G?G.hit:0,shake:G&&G.hit>0?rnd(-3,3):(eat?rnd(-3,3):0),lunge:eat?Math.sin(NOW/60)*3:0,mouth:eat?.5+.5*Math.sin(NOW/70):Math.max(0,Math.sin(NOW/400))*.4});
+ if(G){
+  if(G.beam){const mx=PX+G.dx+28+WP[S.wp].len,my=GY-82,tx=G.ex-fr;cx.globalCompositeOperation="lighter";cx.lineCap="round";for(const [w,c] of [[16,"rgba(0,220,255,.25)"],[8,"rgba(80,240,255,.6)"],[3,"#fff"]]){cx.strokeStyle=c;cx.lineWidth=w+Math.sin(NOW/30)*2;cx.beginPath();cx.moveTo(mx,my);cx.lineTo(tx,GY-70*sc+Math.sin(NOW/50)*6);cx.stroke()}cx.globalCompositeOperation="source-over"}
+  for(const p of G.pr){
+   if(p.k==="b"){cx.globalCompositeOperation="lighter";cx.strokeStyle="#ffe680";cx.lineWidth=3;cx.beginPath();cx.moveTo(p.x-26,p.y-(p.vy||0)*.02);cx.lineTo(p.x,p.y);cx.stroke();cx.globalCompositeOperation="source-over"}
+   else if(p.k==="r"){cx.save();cx.translate(p.x,p.y);cx.fillStyle="#bbb";cx.fillRect(-18,-4,24,8);cx.fillStyle="#c0392b";cx.beginPath();cx.moveTo(6,-5);cx.lineTo(18,0);cx.lineTo(6,5);cx.fill();cx.globalCompositeOperation="lighter";const g=cx.createRadialGradient(-22,0,0,-22,0,16);g.addColorStop(0,"#fff");g.addColorStop(.5,"#ff9a1a");g.addColorStop(1,"#f000");cx.fillStyle=g;cx.beginPath();cx.arc(-22,0,16,0,7);cx.fill();cx.restore()}
+   else if(p.k==="g"){cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle="#3d6b2f";cx.strokeStyle="#000";cx.lineWidth=2;cx.beginPath();cx.ellipse(0,0,8,11,0,0,7);cx.fill();cx.stroke();cx.fillStyle="#888";cx.fillRect(-4,-14,8,5);cx.restore()}
+   else if(p.k==="s"){cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle="#cfd8dc";cx.strokeStyle="#000";cx.lineWidth=1.5;star4(cx,16,5);cx.fill();cx.stroke();cx.restore()}
+   else if(p.k==="f"){cx.globalCompositeOperation="lighter";const g=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.s);g.addColorStop(0,"rgba(255,255,200,.9)");g.addColorStop(.4,"rgba(255,140,20,.6)");g.addColorStop(1,"rgba(255,40,0,0)");cx.fillStyle=g;cx.beginPath();cx.arc(p.x,p.y,p.s,0,7);cx.fill();cx.globalCompositeOperation="source-over"}}
+  for(const r of G.rg){cx.globalAlpha=Math.max(0,r.l);cx.strokeStyle=r.sl?"#fff":"#ffd27a";cx.lineWidth=r.sl?6:8*r.l;cx.beginPath();cx.arc(r.x,r.y,r.r,r.sl?-1.5:0,r.sl?1.2:7);cx.stroke();cx.globalAlpha=1}
+  for(const p of G.par){const k=p.l/p.l0;if(p.sm){cx.fillStyle=`rgba(90,90,90,${.45*k})`;cx.beginPath();cx.arc(p.x,p.y,p.s*(1+2*(1-k)),0,7);cx.fill()}
+   else if(p.add){cx.globalCompositeOperation="lighter";cx.globalAlpha=Math.min(1,k*1.5);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,p.s*k+1,0,7);cx.fill();cx.globalCompositeOperation="source-over";cx.globalAlpha=1}
+   else{cx.globalAlpha=Math.min(1,k*2);cx.fillStyle=p.c;cx.fillRect(p.x,p.y,p.s,p.s);cx.globalAlpha=1}}
+  if(G.ok&&G.phase==="fight"&&G.hp>0||G.phase==="ask"){const bw=110*sc,bx=ex-bw/2-fr*.2,by=GY-170*sc-14;cx.fillStyle="#000b";cx.fillRect(bx-3,by-3,bw+6,13);cx.fillStyle="#333";cx.fillRect(bx,by,bw,7);cx.fillStyle=G.hp>.4?"#e74c3c":"#ff9800";cx.fillRect(bx,by,bw*G.hp,7)}
+  cx.textAlign="center";cx.font="900 30px system-ui";cx.lineWidth=5;cx.strokeStyle="#000";for(const t of G.tx){cx.globalAlpha=clamp(t.l,0,1);cx.strokeText(t.s,t.x,t.y);cx.fillStyle=t.c;cx.fillText(t.s,t.x,t.y)}cx.globalAlpha=1}
+ const vg=cx.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*1.05);vg.addColorStop(0,"#0000");vg.addColorStop(1,"rgba(0,0,0,.55)");cx.fillStyle=vg;cx.fillRect(-20,-20,W+40,H+40);
+ if(G&&G.flashW>0){cx.fillStyle=`rgba(255,240,210,${G.flashW})`;cx.fillRect(-20,-20,W+40,H+40)}
+ cx.restore()}
+
+/* ===== Otashbozlik ===== */
+const fx=$("#fx"),fc=fx.getContext("2d");let FP=[],FN=0;
+function fxInit(){fx.width=innerWidth;fx.height=innerHeight;FP=[];FN=0}
+function fxStep(dt){if(!$("#win").classList.contains("on"))return;fc.clearRect(0,0,fx.width,fx.height);
+ FN-=dt;if(FN<=0){FN=.35;const x=rnd(.1,.9)*fx.width,y=rnd(.1,.5)*fx.height,h=rnd(0,360);sfx.pop();for(let i=0;i<46;i++){const a=i/46*6.283,s=rnd(80,260);FP.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(.8,1.5),c:`hsl(${h+rnd(-20,20)},100%,60%)`,g:1})}}
+ if(Math.random()<.5)FP.push({x:rnd(0,fx.width),y:-10,vx:rnd(-30,30),vy:rnd(80,180),l:6,c:`hsl(${rnd(0,360)},90%,60%)`,g:0,r:1});
+ for(const p of FP){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=140*dt;p.l-=dt;fc.globalAlpha=Math.max(0,Math.min(1,p.l));fc.fillStyle=p.c;p.r?fc.fillRect(p.x,p.y,8,12):(fc.beginPath(),fc.arc(p.x,p.y,3,0,7),fc.fill())}
+ fc.globalAlpha=1;FP=FP.filter(p=>p.l>0&&p.y<fx.height+20)}
+
+/* ===== Menyu ===== */
+function buildMenu(){const A=$("#avs"),B=$("#wps");A.innerHTML="";B.innerHTML="";
+ AV.forEach((a,i)=>{const d=document.createElement("div");d.className="card"+(S.av===i?" sel":"");const c=document.createElement("canvas");c.width=84;c.height=118;d.appendChild(c);const s=document.createElement("span");s.textContent=T[S.lang].av[i];d.appendChild(s);d.onclick=()=>{S.av=i;save();sfx.click();buildMenu()};A.appendChild(d);const g=c.getContext("2d");g.translate(40,110);g.scale(.62,.62);hero(g,i,S.wp,{t:1.2})});
+ WP.forEach((w,i)=>{const d=document.createElement("div");d.className="card"+(S.wp===i?" sel":"");const c=document.createElement("canvas");c.width=108;c.height=58;d.appendChild(c);const s=document.createElement("span");s.textContent=T[S.lang].wp[i];d.appendChild(s);d.onclick=()=>{S.wp=i;save();sfx.click();buildMenu()};B.appendChild(d);const g=c.getContext("2d");g.translate(i===6?42:36,32);g.scale(.72,.72);drawWeapon(g,i,1.1,0)})}
+function applyLang(){document.querySelectorAll("[data-i]").forEach(e=>e.textContent=tr(e.dataset.i));
+ $("#lUz").classList.toggle("on",S.lang==="uz");$("#lRu").classList.toggle("on",S.lang==="ru");
+ $("#sOn").classList.toggle("on",!S.mute);$("#sOff").classList.toggle("on",S.mute);
+ $("#mute").textContent=S.mute?"🔇":"🔊";document.documentElement.lang=S.lang;
+ $("#left").textContent=tr("left")+": "+Math.max(0,2-S.plays)+"/2";updHud();buildMenu()}
+
+/* ===== Tsikl ===== */
+function loop(t){NOW=t;const dt=Math.min(.05,(t-LAST)/1000||0);LAST=t;update(dt);draw();fxStep(dt);requestAnimationFrame(loop)}
+
+/* ===== Tugmalar ===== */
+function closeGame(){musStop();show("closed");setTimeout(()=>{try{window.close()}catch(e){}},1500)}
+addEventListener("pointerdown",()=>{ac();musStart()});
+$("#bStart").onclick=()=>{if(S.plays>=2)return closeGame();S.plays++;save();sfx.start();show(null);applyLang();newGame()};
+$("#bSet").onclick=()=>{sfx.click();show("set")};
+$("#bBack").onclick=()=>{sfx.click();show("menu")};
+$("#lUz").onclick=()=>{S.lang="uz";save();applyLang();sfx.click()};
+$("#lRu").onclick=()=>{S.lang="ru";save();applyLang();sfx.click()};
+$("#sOn").onclick=()=>{S.mute=false;save();applyLang();sfx.ok()};
+$("#sOff").onclick=()=>{S.mute=true;save();applyLang()};
+$("#mute").onclick=()=>{S.mute=!S.mute;save();applyLang();sfx.click()};
+$("#bRetry").onclick=()=>{show(null);sfx.start();newGame()};
+$("#bWin").onclick=()=>{G=null;applyLang();if(S.plays>=2)closeGame();else{show("menu");MU.pause=0;$("#msg").textContent="";$("#q").textContent="";$("#opts").innerHTML=""}};
+addEventListener("resize",()=>{if($("#win").classList.contains("on"))fxInit()});
+applyLang();requestAnimationFrame(loop);
+</script></body></html>
